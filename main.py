@@ -3,10 +3,29 @@ import random
 import os
 import sys
 import base64
+import io
+from PIL import Image
+
+if sys.platform == "win32":
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
 
 class GesheftApp(ctk.CTk):
     def __init__(self):
         super().__init__()
+
+        base_path = os.path.dirname(os.path.realpath(__file__))
+        heart_path = os.path.join(base_path, "heart.png")
+
+        self.heart_icon = ctk.CTkImage(light_image=Image.open(heart_path),
+                                       dark_image=Image.open(heart_path),
+                                       size=(30, 30))
+
+        timer_path = os.path.join(base_path, "timer.png")
+
+        self.timer_icon = ctk.CTkImage(light_image=Image.open(timer_path),
+                                       dark_image=Image.open(timer_path),
+                                       size=(40, 40))
 
         self.title("Золотой Гешефт: Diamond Edition")
         self.geometry("1400x900")
@@ -79,6 +98,7 @@ class GesheftApp(ctk.CTk):
         self.bind("<Any-KeyPress>", self.check_cheat)
 
         self.show_main_menu()
+
     def show_main_menu(self):
         self.start_screen = ctk.CTkFrame(self, fg_color="#0a0a0a")
         self.start_screen.place(relx=0, rely=0, relwidth=1, relheight=1)
@@ -120,14 +140,13 @@ class GesheftApp(ctk.CTk):
         try:
             data_to_encode = str(self.balance).encode("utf-8")
             encoded_bytes = base64.b64encode(data_to_encode)
-            # Явно указываем UTF-8 для Винды
             with open(self.balance_file, "w", encoding="utf-8") as f:
                 f.write(encoded_bytes.decode("utf-8"))
         except Exception as e:
             print(f"Ошибка сохранения: {e}")
 
     def update_balance_display(self):
-        self.balance_lbl.configure(text=f"{self.balance} Гелт")
+        self.balance_lbl.configure(text=f"{self.balance} гелт")
         self.save_balance()
 
     def check_cheat(self, event):
@@ -184,7 +203,6 @@ class GesheftApp(ctk.CTk):
         }
         self.show_overlay("ИНФО", rules.get(tab, "Удачи!"), "ПОНЯЛ")
 
-    # --- ИГРЫ (БЕЗ ИЗМЕНЕНИЙ ЛОГИКИ) ---
     def init_quiz_home(self):
         self.stop_timer()
         for widget in self.tab_quiz.winfo_children(): widget.destroy()
@@ -217,10 +235,20 @@ class GesheftApp(ctk.CTk):
         box = ctk.CTkFrame(self.tab_quiz, fg_color="#212121", corner_radius=20)
         box.place(relx=0.5, rely=0.5, relwidth=0.8, relheight=0.8, anchor="center")
 
-        ctk.CTkLabel(box, text="❤️" * self.lives_count, font=("Arial", 30)).pack(pady=10)
+        lives_frame = ctk.CTkFrame(box, fg_color="transparent")
+        lives_frame.pack(pady=10)
 
-        self.timer_lbl = ctk.CTkLabel(box, text=f"⏱ {self.time_left}", font=("Arial", 40, "bold"), text_color="gold")
-        self.timer_lbl.pack()
+        for i in range(self.lives_count):
+            ctk.CTkLabel(lives_frame, image=self.heart_icon, text="").pack(side="left", padx=5)
+
+        timer_frame = ctk.CTkFrame(box, fg_color="transparent")
+        timer_frame.pack(pady=5)
+
+        ctk.CTkLabel(timer_frame, image=self.timer_icon, text="").pack(side="left", padx=10)
+
+        self.timer_lbl = ctk.CTkLabel(timer_frame, text=str(self.time_left),
+                                      font=("Arial", 40, "bold"), text_color="gold")
+        self.timer_lbl.pack(side="left")
 
         ctk.CTkLabel(box, text=self.current_q["q"], font=("Arial", 25, "bold"), wraplength=600).pack(pady=20)
 
@@ -256,7 +284,7 @@ class GesheftApp(ctk.CTk):
 
     def start_timer(self):
         if self.time_left > 0:
-            self.timer_lbl.configure(text=f"⏱ {self.time_left}")
+            self.timer_lbl.configure(text=self.time_left)
             self.time_left -= 1
             self.timer_id = self.after(1000, self.start_timer)
         else:

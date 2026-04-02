@@ -1,5 +1,10 @@
+altgraph==0.17.5
 customtkinter==5.2.2
 darkdetect==0.8.0
+importlib_metadata==8.7.1
+macholib==1.16.4
 packaging==25.0
 pillow==10.4.0
-pyinstaller
+pyinstaller==6.19.0
+pyinstaller-hooks-contrib==2026.4
+zipp==3.23.0
